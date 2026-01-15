@@ -1,0 +1,23 @@
+[tool.poetry]
+package-mode = false
+
+[project]
+name = "yomitan-mac-tts"
+version = "0.1.0"
+description = "Mac OS TTS server for Yomitan using Tingting voice"
+authors = [
+    {name = "user0"}
+]
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "flask (>=3.1.2,<4.0.0)"
+]
+
+
+[project.scripts]
+yomitan-tts = "server:main"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
