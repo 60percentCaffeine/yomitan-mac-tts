@@ -5,8 +5,9 @@ A simple web server that uses Mac OS's built-in text-to-speech (Tingting voice) 
 ## Requirements
 
 - Mac OS with Tingting voice installed
-- Python 3.8+
+- Python 3.9+
 - Poetry
+- ffmpeg (install with `brew install ffmpeg`)
 
 ## Installation
 
@@ -39,10 +40,10 @@ poetry run yomitan-tts
 
 ```bash
 # Download audio file
-curl "http://localhost:8770/?term=读&reading=dú" --output audio.m4a
+curl "http://localhost:8770/?term=读&reading=dú" --output audio.mp3
 
 # Play the audio directly (Mac OS)
-afplay audio.m4a
+afplay audio.mp3
 
 # Play in browser (inline, no download)
 open "http://localhost:8770/play?term=你好&reading=nǐhǎo"
@@ -60,7 +61,7 @@ Generate audio for the provided Chinese text (downloads as attachment).
 - `term` (required): Chinese characters to speak
 - `reading` (optional): Pinyin reading
 
-**Response:** M4A audio file as attachment (triggers download)
+**Response:** MP3 audio file as attachment (triggers download)
 
 ### `GET /play`
 Generate audio for the provided Chinese text (plays inline in browser).
@@ -69,7 +70,7 @@ Generate audio for the provided Chinese text (plays inline in browser).
 - `term` (required): Chinese characters to speak
 - `reading` (optional): Pinyin reading
 
-**Response:** M4A audio file inline (plays in browser without downloading)
+**Response:** MP3 audio file inline (plays in browser without downloading)
 
 ### `GET /health`
 Health check endpoint.
@@ -85,8 +86,9 @@ A test HTML page is included (`test.html`) that allows you to easily test both e
 
 ## Notes
 
-- Audio files are generated in M4A format (AAC codec)
-- Generated directly using Mac OS `say` command
+- Audio files are generated in MP3 format
+- Generated using Mac OS `say` command and converted to MP3 with ffmpeg
+- Requires ffmpeg to be installed
 - Temporary files are automatically cleaned up after sending
 - The Tingting voice must be available on your system (check with `say -v '?'`)
 - The `/play` endpoint serves audio inline for browser playback (Content-Disposition: inline)

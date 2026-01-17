@@ -22,14 +22,23 @@ def generate_audio(term, as_attachment=True):
     Returns:
         Flask response with audio file
     """
-    # Create a temporary file for the audio output
-    temp_file = tempfile.NamedTemporaryFile(suffix='.m4a', delete=False)
-    temp_file.close()
+    # Create temporary files for the audio output
+    temp_aiff = tempfile.NamedTemporaryFile(suffix='.aiff', delete=False)
+    temp_aiff.close()
+    temp_mp3 = tempfile.NamedTemporaryFile(suffix='.mp3', delete=False)
+    temp_mp3.close()
 
     try:
-        # Use Mac OS 'say' command with Tingting voice to generate M4A directly
+        # Use Mac OS 'say' command with Tingting voice to generate AIFF
         subprocess.run(
-            ['say', '-v', 'Tingting', '-o', temp_file.name, term],
+            ['say', '-v', 'Tingting', '-o', temp_aiff.name, term],
+            check=True,
+            capture_output=True
+        )
+
+        # Convert AIFF to MP3 using ffmpeg
+        subprocess.run(
+            ['ffmpeg', '-i', temp_aiff.name, '-codec:a', 'libmp3lame', '-qscale:a', '2', temp_mp3.name, '-y'],
             check=True,
             capture_output=True
         )
@@ -37,15 +46,15 @@ def generate_audio(term, as_attachment=True):
         # Send the audio file to the client
         if as_attachment:
             response = send_file(
-                temp_file.name,
-                mimetype='audio/mp4',
+                temp_mp3.name,
+                mimetype='audio/mpeg',
                 as_attachment=True,
-                download_name=f'{term}.m4a'
+                download_name=f'{term}.mp3'
             )
         else:
             response = send_file(
-                temp_file.name,
-                mimetype='audio/mp4',
+                temp_mp3.name,
+                mimetype='audio/mpeg',
                 as_attachment=False
             )
 
@@ -53,23 +62,35 @@ def generate_audio(term, as_attachment=True):
         @response.call_on_close
         def cleanup():
             try:
-                os.unlink(temp_file.name)
+                os.unlink(temp_aiff.name)
+            except:
+                pass
+            try:
+                os.unlink(temp_mp3.name)
             except:
                 pass
 
         return response
 
     except subprocess.CalledProcessError as e:
-        # Clean up temp file on error
+        # Clean up temp files on error
         try:
-            os.unlink(temp_file.name)
+            os.unlink(temp_aiff.name)
+        except:
+            pass
+        try:
+            os.unlink(temp_mp3.name)
         except:
             pass
         return jsonify({'error': 'TTS generation failed', 'details': str(e)}), 500
     except Exception as e:
-        # Clean up temp file on error
+        # Clean up temp files on error
         try:
-            os.unlink(temp_file.name)
+            os.unlink(temp_aiff.name)
+        except:
+            pass
+        try:
+            os.unlink(temp_mp3.name)
         except:
             pass
         return jsonify({'error': 'Internal server error', 'details': str(e)}), 500
