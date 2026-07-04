@@ -88,6 +88,7 @@ A test HTML page is included (`test.html`) that allows you to easily test both e
 
 - Audio files are generated in MP3 format
 - Generated using Mac OS `say` command and converted to MP3 with ffmpeg
+- Automatically adds 1 second of silence at the end of each audio clip
 - Requires ffmpeg to be installed
 - Temporary files are automatically cleaned up after sending
 - The Tingting voice must be available on your system (check with `say -v '?'`)
