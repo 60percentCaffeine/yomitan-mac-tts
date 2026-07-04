@@ -1,96 +1,133 @@
 # Yomitan Mac TTS Server
 
-A simple web server that uses Mac OS's built-in text-to-speech (Tingting voice) to generate Mandarin Chinese audio for Yomitan.
+A small Flask server that generates Mandarin Chinese audio with macOS text-to-speech and serves it to [Yomitan](https://yomitan.wiki/) as MP3.
+
+The server currently uses the macOS voice configured in `server.py` (`Han (Premium)` by default). You can change the `voice` variable to any installed macOS voice.
 
 ## Requirements
 
-- Mac OS with Tingting voice installed
+- macOS
 - Python 3.9+
 - Poetry
-- ffmpeg (install with `brew install ffmpeg`)
+- ffmpeg (`brew install ffmpeg`)
+- A Chinese macOS voice installed, such as `Han (Premium)` or `Tingting`
+
+Check installed voices with:
+
+```bash
+say -v '?'
+```
 
 ## Installation
 
-1. Install dependencies:
 ```bash
 poetry install
 ```
 
-## Usage
+## Starting the server
 
-1. Start the server (choose one method):
+Choose one of the following:
+
 ```bash
-# Method 1: Using Poetry
+# Using Poetry directly
 poetry run python server.py
 
-# Method 2: Using the start script
+# Using the helper script
 ./start_server.sh
 
-# Method 3: Using the Poetry script entry point
+# Using the project script entry point
 poetry run yomitan-tts
 ```
 
-2. The server will start on `http://localhost:8770`
+The server listens on:
 
-3. Make GET requests with the following parameters:
-   - `term`: The Chinese character(s) to pronounce (required)
-   - `reading`: The pinyin reading (optional, not used but can be included)
-
-## Examples
-
-```bash
-# Download audio file
-curl "http://localhost:8770/?term=读&reading=dú" --output audio.mp3
-
-# Play the audio directly (Mac OS)
-afplay audio.mp3
-
-# Play in browser (inline, no download)
-open "http://localhost:8770/play?term=你好&reading=nǐhǎo"
-
-# Download in browser
-open "http://localhost:8770/?term=你好&reading=nǐhǎo"
+```text
+http://localhost:8770
 ```
 
-## API Endpoints
+## Yomitan setup
 
-### `GET /`
-Generate audio for the provided Chinese text (downloads as attachment).
+Add a custom audio source in Yomitan that points to the inline playback endpoint:
 
-**Query Parameters:**
-- `term` (required): Chinese characters to speak
-- `reading` (optional): Pinyin reading
+```text
+http://localhost:8770/play?term={term}&reading={reading}
+```
 
-**Response:** MP3 audio file as attachment (triggers download)
+Use the download endpoint if you want the browser/client to receive the file as an attachment instead:
+
+```text
+http://localhost:8770/?term={term}&reading={reading}
+```
+
+## API
 
 ### `GET /play`
-Generate audio for the provided Chinese text (plays inline in browser).
 
-**Query Parameters:**
-- `term` (required): Chinese characters to speak
-- `reading` (optional): Pinyin reading
+Generate MP3 audio and serve it inline for browser or Yomitan playback.
 
-**Response:** MP3 audio file inline (plays in browser without downloading)
+Query parameters:
+
+- `term` (required): Chinese text to speak
+- `reading` (optional): Pinyin reading; accepted for compatibility but not used by the server
+
+Example:
+
+```bash
+open "http://localhost:8770/play?term=你好&reading=nǐhǎo"
+```
+
+### `GET /`
+
+Generate MP3 audio and serve it as a download attachment.
+
+Query parameters:
+
+- `term` (required): Chinese text to speak
+- `reading` (optional): Pinyin reading; accepted for compatibility but not used by the server
+
+Example:
+
+```bash
+curl "http://localhost:8770/?term=读&reading=dú" --output audio.mp3
+afplay audio.mp3
+```
 
 ### `GET /health`
+
 Health check endpoint.
 
-**Response:** JSON with status information
+Example response:
 
-## Testing
+```json
+{"status":"ok","voice":"Han (Premium)"}
+```
 
-A test HTML page is included (`test.html`) that allows you to easily test both endpoints:
-1. Start the server: `./start_server.sh`
-2. Open `test.html` in your browser
-3. Enter Chinese characters and click "Play in Browser" or "Download Audio"
+## Local testing
 
-## Notes
+A browser test page is included at `test.html`.
 
-- Audio files are generated in MP3 format
-- Generated using Mac OS `say` command and converted to MP3 with ffmpeg
-- Automatically adds 1 second of silence at the end of each audio clip
-- Requires ffmpeg to be installed
-- Temporary files are automatically cleaned up after sending
-- The Tingting voice must be available on your system (check with `say -v '?'`)
-- The `/play` endpoint serves audio inline for browser playback (Content-Disposition: inline)
-- The `/` endpoint serves audio as attachment for download (Content-Disposition: attachment)
+1. Start the server with `./start_server.sh`.
+2. Open `test.html` in your browser.
+3. Enter Chinese text and click either playback or download.
+
+You can also test from the command line:
+
+```bash
+curl "http://localhost:8770/health"
+curl "http://localhost:8770/?term=你好" --output nihao.mp3
+```
+
+## Implementation notes
+
+- macOS `say` generates temporary AIFF audio.
+- `ffmpeg` converts the AIFF file to MP3.
+- One second of trailing silence is added to each clip.
+- Temporary files are cleaned up after the response is sent.
+- `/play` uses inline content disposition for direct playback.
+- `/` uses attachment content disposition for downloads.
+
+## Troubleshooting
+
+- If audio generation fails, verify the configured voice exists with `say -v '?'`.
+- If MP3 conversion fails, verify `ffmpeg` is installed and available on `PATH`.
+- If Yomitan cannot reach the server, confirm it is running at `http://localhost:8770` and that no other process is using port `8770`.
